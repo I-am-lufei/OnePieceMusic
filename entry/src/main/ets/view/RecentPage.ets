@@ -59,24 +59,26 @@ struct RecentPage {
             TabContent() {
               if (!this.isLoading) {
                 List() {
-                  ForEach(this.liked_song,
-                    (item: SongItem, index: number) => {
+                  Repeat<SongItem>(this.liked_song)
+                    .each((row: RepeatItem<SongItem>) => {
                       ListItem() {
                         Row() {
                           Row() {
                             Column({ space: '5vp' }) {
-                              Text(item.name)
+                              Text(row.item.name)
                             }.margin({ left: '10vp' })
                             .alignItems(HorizontalAlign.Start)
                           }
 
                           Column() {
                             Row() {
-                              if (!this.isSongListLiked[index]) {
+                              if (!this.isSongListLiked[row.index!]) {
                                 Image($r('app.media.like'))
                                   .width('30vp')
                                   .height('30vp')
                                   .onClick(async () => {
+                                    const item: SongItem = row.item;
+                                    const index: number = row.index!;
                                     this.isSongListLiked[index] = true;
                                     await this.database.query_song_mid(item.song_mid).then(async (val) => {
                                       if (val.length > 0) {
@@ -97,6 +99,8 @@ struct RecentPage {
                                   .height('30vp')
                                   .fillColor('#D73533')
                                   .onClick(async () => {
+                                    const item: SongItem = row.item;
+                                    const index: number = row.index!;
                                     this.liked_song.splice(index, 1)
                                     this.isSongListLiked.splice(index, 1)
                                     await this.database.update_unlike(0,
@@ -109,7 +113,7 @@ struct RecentPage {
                                 .height('20vp')
                                 .fillColor('#D73533')
                                 .onClick(() => {
-                                  this.pathStack.pushPathByName('AddToPlayListPage', item, null)
+                                  this.pathStack.pushPathByName('AddToPlayListPage', row.item, null)
                                 })
                             }
                           }
@@ -119,6 +123,8 @@ struct RecentPage {
                       }.width('100%')
                       .padding({ left: '10vp', bottom: '10vp', top: '10vp' })
                       .onClick(async () => {
+                        const item: SongItem = row.item;
+                        const index: number = row.index!;
                         let isRefresh: boolean = true;
                         let info: SongInfo =
                           new SongInfo(index, item.song_mid, item.name, item.album_id, '', item.lyric,
@@ -145,7 +151,9 @@ struct RecentPage {
                           this.pathStack.pushPathByName("PlayPage", null, false);
                         });
                       })
-                    }, (item: SongItem) => JSON.stringify(item))
+                    })
+                    .key((item: SongItem): string => `${item.id}`)
+                    .virtualScroll()
                 }.width('100%')
                 .height('100%')
                 .divider({ strokeWidth: '1vp', color: 'gray' })
